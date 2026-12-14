@@ -1,4 +1,4 @@
-"""KS Studio — reel "Behind the scenes | Final shot" cho concept Tinker Bell: cả 2 khung đều là video hậu trường (quá trình | kết quả).
+"""KS Studio — reel "Behind the scenes | Final shot" cho concept Tinker Bell: video hậu trường | ảnh final chụp máy.
 
 Theo video mẫu: nền đen, 2 khung cạnh nhau (trái: hậu trường đang chạy,
 phải: ảnh thành phẩm cùng dáng), nhãn phía trên, tên concept phía dưới;
@@ -71,7 +71,11 @@ PW, PH, GAP = 536, 810, 8              # mỗi khung 2:3
 PY = 560                               # mép trên khung
 LX, RX = (W - 2 * PW - GAP) // 2, (W - 2 * PW - GAP) // 2 + PW + GAP
 
-P = {k: f"{k}.jpg" for k in ("f7844_5.5", "f7846_1.0", "f7844_7.5", "f7846_4.5")}
+P = {
+    "smile": "p6.jpg", "back": "p7.jpg", "shoulder": "p8.jpg", "closed": "p9.jpg",
+    "flower": "IMG_0154.jpg", "wand": "IMG_0181.jpg", "back2": "IMG_0198.jpg",
+    "down": "IMG_0207.jpg", "smile2": "IMG_0217.jpg",
+}
 
 
 def load(name):
@@ -113,7 +117,7 @@ def read_clip(name, ss, dur):
 # ---- Chữ (render sẵn) ----
 F_LABEL = F(BODONI, 52, [28, 500])
 LBL_BTS = text_layer("Behind the scenes", F_LABEL, WHITE)
-LBL_FIN = text_layer("Final look", F_LABEL, WHITE)
+LBL_FIN = text_layer("Final shot", F_LABEL, WHITE)
 LBL_BEF = text_layer("Before", F_LABEL, WHITE)
 LBL_AFT = text_layer("After", F_LABEL, LILAC)
 SUB = text_layer("THE FAIRY CONCEPT  ·  KS STUDIO", F(MONO, 28), (200, 196, 206))
@@ -126,15 +130,15 @@ TITLE_SH = text_layer("Tinker Bell", F(SCRIPT, 150), WHITE, shadow=True)
 # ("pair", left, right, dur, left_label, right_label)
 #   left/right: ("clip", name, in_point, zoom, cx, cy) | ("img", key, zoom0, zoom1, cx, cy)
 TIMELINE = [
-    ("pair", ("clip", "7837", 0.3, 1.6, 0.36, 0.46), ("clip", "7846", 1.0, 1.0, 0.5, 0.4), 2.4, "hook", "fin"),
-    ("pair", ("clip", "7837", 1.2, 1.6, 0.36, 0.46), ("clip", "7838", 0.3, 1.0, 0.5, 0.4), 2.0, "bts", "fin"),
-    ("pair", ("clip", "7839", 1.0, 1.0, 0.5, 0.4), ("clip", "7844", 0.6, 1.0, 0.5, 0.4), 2.0, "bts", "fin"),
-    ("pair", ("clip", "7845", 1.0, 1.0, 0.5, 0.45), ("clip", "7844", 4.5, 1.0, 0.5, 0.4), 2.0, "bts", "fin"),
-    ("pair", ("clip", "7849", 22.5, 1.0, 0.5, 0.5), ("clip", "7846", 3.5, 1.0, 0.5, 0.4), 2.0, "bts", "fin"),
-    ("full", "f7844_5.5", 0.5),
-    ("full", "f7846_1.0", 0.5),
-    ("full", "f7844_7.5", 0.5),
-    ("full", "f7846_4.5", 0.5),
+    ("pair", ("clip", "7837", 0.3, 1.6, 0.36, 0.46), ("img", "smile", 1.0, 1.05, 0.5, 0.42), 2.4, "hook", "fin"),
+    ("pair", ("clip", "7837", 1.2, 1.6, 0.36, 0.46), ("img", "flower", 1.0, 1.05, 0.5, 0.4), 2.0, "bts", "fin"),
+    ("pair", ("clip", "7844", 0.2, 1.0, 0.5, 0.4), ("img", "back", 1.0, 1.05, 0.5, 0.45), 2.0, "bts", "fin"),
+    ("pair", ("clip", "7844", 4.5, 1.0, 0.5, 0.4), ("img", "wand", 1.0, 1.05, 0.5, 0.45), 2.0, "bts", "fin"),
+    ("pair", ("clip", "7846", 1.0, 1.0, 0.5, 0.4), ("img", "down", 1.0, 1.05, 0.5, 0.4), 2.0, "bts", "fin"),
+    ("pair", ("clip", "7849", 22.5, 1.0, 0.5, 0.5), ("img", "shoulder", 1.0, 1.05, 0.5, 0.4), 2.0, "bts", "fin"),
+    ("full", "smile2", 0.5),
+    ("full", "closed", 0.5),
+    ("full", "back2", 0.5),
 ]
 
 
