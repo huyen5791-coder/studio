@@ -80,6 +80,7 @@ P = {
     "close": "mcp-Google_Drive-blob-1796463003427-761oud.jpg",
     "arms": "mcp-Google_Drive-blob-1796463005046-v4mstc.jpg",
     "stand": "mcp-Google_Drive-blob-1796463004065-ex9g9l.jpg",
+    "lie": "mcp-Google_Drive-blob-1796463009196-onh9um.jpg",
 }
 
 
@@ -139,8 +140,10 @@ TIMELINE = [
     ("pair", ("clip", "014021", 19.0, 1.9, 0.48, 0.62), ("img", "recline", 1.25, 1.3, 0.45, 0.6), 2.0, "bts", "fin"),
     ("pair", ("clip", "013929", 20.0, 1.6, 0.36, 0.6), ("img", "floor", 1.0, 1.05, 0.5, 0.5), 2.0, "bts", "fin"),
     ("pair", ("clip", "015501", 1.0, 1.0, 0.5, 0.42), ("img", "close", 1.0, 1.05, 0.5, 0.35), 2.0, "bts", "fin"),
-    ("full", "arms", 2.0),
-    ("end", "stand", 2.2),
+    ("full", "stand", 0.6, 0.5),
+    ("full", "arms", 0.6, 0.5),
+    ("full", "close", 0.6, 0.5),
+    ("end", "lie", 2.2),
 ]
 
 
@@ -165,29 +168,24 @@ def compose_pair(seg, tl):
     return fr
 
 
-def compose_full(key, tl, dur):
+def compose_full(key, tl, dur, cx=0.5):
     im = IMGS[key]
-    fr = still_panel(im, (W, H), 1.0, 1.06, 0.5, 0.4, tl / dur).convert("RGBA")
+    fr = still_panel(im, (W, H), 1.0, 1.06, cx, 0.4, tl / dur).convert("RGBA")
     fr.alpha_composite(LOGO_SMALL, (W - LOGO_SMALL.width - 28, 70))
     return fr
 
 
 def compose_end(key, tl, dur):
+    """Ảnh nằm ngang ở nửa dưới, nửa trên là nền ảnh để đặt chữ."""
     im = IMGS[key]
-    z = 1.0 + 0.03 * tl / dur
-    ph = int(H * z)
-    pw = int(im.width * ph / im.height)
-    photo = im.resize((pw, ph), Image.BILINEAR)
-    fr = Image.new("RGB", (W, H), photo.getpixel((40, 40)))
-    mask = Image.new("L", (pw, ph), 255)
+    EH = 1150
+    photo = still_panel(im, (W, EH), 1.0, 1.04, 0.42, 0.55, tl / dur)
+    fr = Image.new("RGB", (W, H), photo.getpixel((W // 2, 4)))
+    mask = Image.new("L", (W, EH), 255)
     md = ImageDraw.Draw(mask)
-    for i in range(260):
-        md.line((i, 0, i, ph), fill=int(255 * (i / 260) ** 1.5))
-    for j in range(200):
-        md.line((0, j, pw, j), fill=0)
-    for j in range(200, 400):
-        md.line((260, j, pw, j), fill=int(255 * (j - 200) / 200))
-    fr.paste(photo, (330 - (pw - int(im.width * H / im.height)) // 2, (H - ph) // 2 + 170), mask)
+    for j in range(180):
+        md.line((0, j, W, j), fill=int(255 * (j / 180) ** 1.5))
+    fr.paste(photo, (0, H - EH), mask)
     fr = fr.convert("RGBA")
     for lay, xy in END_LAYERS:
         fr.alpha_composite(lay, xy)
@@ -199,11 +197,10 @@ def main():
     IMGS = {k: load(k) for k in P}
     END_LAYERS = [
         (ks_logo(ONYX, 0.75), (W - 280, 50)),
-        (text_layer("the lotus concept", F(BODONI_IT, 64, [28, 500]), VIOLET), (10, 110)),
-        (text_layer("Hoàng", F(SCRIPT, 230), VIOLET), (-20, 930)),
-        (text_layer("Thùy Linh", F(SCRIPT, 230), VIOLET), (20, 1140)),
-        (text_layer("MAKEUP  ·  STYLING  ·  PHOTO", F(MONO, 34), (70, 52, 84)), (20, 1640)),
-        (text_layer("BOOK YOUR CONCEPT  →  KS STUDIO", F(MONO, 30), (70, 52, 84)), (20, 1700)),
+        (text_layer("Your concept,", F(SCRIPT, 190), VIOLET), (10, 300)),
+        (text_layer("our craft", F(SCRIPT, 190), VIOLET), (120, 490)),
+        (text_layer("MAKEUP  ·  STYLING  ·  PHOTO", F(MONO, 34), (70, 52, 84)), (40, 160)),
+        (text_layer("BOOK YOUR CONCEPT  →  KS STUDIO", F(MONO, 30), (70, 52, 84)), (40, 770)),
     ]
     ff = subprocess.Popen(
         ["ffmpeg", "-y", "-v", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}",
@@ -221,7 +218,7 @@ def main():
                 ff.stdin.write(compose_pair(seg, i / FPS).convert("RGB").tobytes())
         elif kind == "full":
             for i in range(n):
-                ff.stdin.write(compose_full(seg[1], i / FPS, dur).convert("RGB").tobytes())
+                ff.stdin.write(compose_full(seg[1], i / FPS, dur, *seg[3:]).convert("RGB").tobytes())
         else:
             for i in range(n):
                 ff.stdin.write(compose_end(seg[1], i / FPS, dur).convert("RGB").tobytes())
