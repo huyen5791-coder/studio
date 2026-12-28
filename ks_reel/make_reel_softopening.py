@@ -48,28 +48,28 @@ def draw_tracked(d, xy, text, font, fill, tracking, anchor="l"):
 
 
 # ---- Media ----
-V = {  # key: (file, in_point)
+V = {  # key: (file, in_point[, zoom, cx, cy])
     "hook": ("c7/px/k0992.mp4", 6.0),
-    "barbie_bts": ("c3/px/001015000.mp4", 0.3),
-    "htl_bts": ("bts/px/015023.mp4", 1.0),
-    "xm_bts": ("c7/px/k0985.mp4", 5.5),
-    "k_makeup": ("c8/px/Bride_Kaitlyn_Bride_IMG_8597.mp4", 0.5),
-    "a_hair": ("c8/px/Bride_Areez_Bride_Areez_Bride_Morning_20261105_181304000_iOS.mp4", 6.6),
-    "a_smile": ("c8/px/Bride_Areez_Bride_Areez_Bride_Evening_20261106_013659000_iOS.mp4", 1.0),
-    "a_twirl": ("c8/px/Bride_Areez_Bride_Areez_Bride_Evening_20261106_014836000_iOS.mp4", 11.0),
-    "a_family": ("c8/px/Bride_Areez_Bride_Areez_Bride_Evening_20261106_011120000_iOS.mp4", 0.3),
+    "tb_makeup": ("c2/px/7837.mp4", 1.2, 1.3, 0.4, 0.42),
+    "xm_hair": ("c7/px/k0287.mp4", 1.0),
+    "noir_hair": ("c6/px/011028.mp4", 9.0),
+    "tb_wings": ("c2/px/7845.mp4", 1.0),
+    "tb_wand": ("c2/px/7844.mp4", 4.5),
+    "xm_fan": ("c7/px/k0985.mp4", 5.5, 1.2, 0.5, 0.45),
+    "noir_shoot": ("c6/px/023300.mp4", 13.0),
+    "htl_floor": ("bts/px/014055.mp4", 6.0),
+    "barbie_shoot": ("c3/px/000635000.mp4", 1.5),
 }
 I = {  # key: (file, cx, cy)
-    "barbie_fin": ("c2/fin/0248.jpg", 0.5, 0.45),
-    "htl_fin": ("img/mcp-Google_Drive-blob-1796463006041-z24vq0.jpg", 0.5, 0.5),
+    "tb_fin": ("c5/fin/IMG_0154.jpg", 0.5, 0.4),
+    "noir_fin": ("c6/fin/M0061.jpg", 0.5, 0.4),
+    "tb_wand_fin": ("c5/fin/IMG_0181.jpg", 0.5, 0.45),
     "xm_fin": ("c7/fs/0711.jpg", 0.5, 0.45),
-    "k_fin": ("c8/raw/Bride_Kaitlyn_Photo_Bride_20261028_052542844_iOS.jpg", 0.5, 0.4),
-    "k_mom": ("c8/raw/Bride_Kaitlyn_Photo_Bride_20261114_075340793_iOS.jpg", 0.5, 0.45),
-    "mom1": ("c8/fam/Moms_20261108_183523068_iOS.jpg", 0.5, 0.4),
-    "mom2": ("c8/fam/Moms_20261108_183948647_iOS.jpg", 0.5, 0.4),
+    "htl_lie": ("img/mcp-Google_Drive-blob-1796463008084-j2c8qc.jpg", 0.3, 0.5),
+    "barbie_fin": ("c2/fin/0327.jpg", 0.5, 0.4),
     "m1": ("c7/fs/0567.jpg", 0.5, 0.4),
     "m2": ("c2/fin/0312.jpg", 0.5, 0.4),
-    "m3": ("c8/raw/Bride_Kaitlyn_Photo_Bride_20261028_052156624_iOS.jpg", 0.5, 0.4),
+    "m3": ("c5/fin/p8.jpg", 0.5, 0.4),
     "m4": ("img/mcp-Google_Drive-blob-1796463005046-v4mstc.jpg", 0.5, 0.35),
     "m5": ("c7/fs/0694.jpg", 0.5, 0.4),
 }
@@ -198,15 +198,16 @@ def rounded_mask(size, r=26):
 # (layout, [(kind, key, dur), ...], panel)
 SECTIONS = [
     ("offer", [("v", "hook", 2.5)], "hook"),
-    ("full", [("v", "barbie_bts", 0.9), ("i", "barbie_fin", 0.9), ("v", "htl_bts", 0.9),
-              ("i", "htl_fin", 0.9), ("v", "xm_bts", 0.9), ("i", "xm_fin", 0.9)],
-     ("01 · CONCEPT", "Any look, brought to life", "makeup, styling & photo, all in-house")),
-    ("full", [("v", "k_makeup", 1.0), ("v", "a_hair", 1.0), ("i", "k_fin", 1.0),
-              ("v", "a_smile", 1.0), ("v", "a_twirl", 1.0)],
-     ("02 · WEDDING", "Bridal glam, big-day ready", "for the bride and her whole party")),
-    ("full", [("v", "a_family", 1.0), ("i", "k_mom", 0.8), ("i", "mom1", 0.8), ("i", "mom2", 0.8)],
-     ("03 · FAMILY", "The whole family, glowing", "moms, sisters, grooms & more")),
-    ("offer", [("i", "m1", 0.9), ("i", "m2", 0.9), ("i", "m3", 0.9), ("i", "m4", 0.9), ("i", "m5", 1.2)],
+    ("full", [("v", "tb_makeup", 1.0), ("v", "xm_hair", 1.0), ("i", "tb_fin", 0.9),
+              ("v", "noir_hair", 1.0), ("i", "noir_fin", 0.9)],
+     ("01 · MAKEUP & HAIR", "Glam, done in-house", "by our own makeup & hair artists")),
+    ("full", [("v", "tb_wings", 1.0), ("v", "tb_wand", 1.0), ("i", "tb_wand_fin", 0.9),
+              ("v", "xm_fan", 0.9), ("i", "xm_fin", 0.9)],
+     ("02 · STYLING", "Every detail, styled", "outfits, props & finishing touches")),
+    ("full", [("v", "noir_shoot", 1.0), ("v", "htl_floor", 1.0), ("i", "htl_lie", 0.9),
+              ("v", "barbie_shoot", 0.9), ("i", "barbie_fin", 0.9)],
+     ("03 · THE SHOOT", "Directed, shot & retouched", "you just show up and shine")),
+    ("offer", [("i", "m1", 0.8), ("i", "m2", 0.8), ("i", "m3", 0.8), ("i", "m4", 0.8), ("i", "m5", 1.0)],
      "full"),
 ]
 
@@ -240,7 +241,8 @@ def main():
             for i in range(n):
                 p = i / n
                 if kind == "v":
-                    media = fit(next(src), win, 1.0, 0.5, 0.45)
+                    z, cx, cy = (V[key][2:] or (1.0, 0.5, 0.45))
+                    media = fit(next(src), win, z, cx, cy)
                 else:
                     _, cx, cy = I[key]
                     media = fit(imgs[key], win, 1.0 + 0.05 * p, cx, cy)
