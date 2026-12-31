@@ -65,7 +65,10 @@ def text_img(txt, size, color, shadow=False):
     w = int(f.getlength(txt)) + 40
     lay = Image.new("RGBA", (w, size + 40), (0, 0, 0, 0))
     d = ImageDraw.Draw(lay)
-    d.text((20, 20 + size * 0.8), txt, font=f, fill=color, anchor="ls", stroke_width=1, stroke_fill=color)
+    x = 20
+    for ch in txt:  # chữ đậm, khoảng cách chữ khít như mẫu
+        d.text((x, 20 + size * 0.8), ch, font=f, fill=color, anchor="ls", stroke_width=2, stroke_fill=color)
+        x += f.getlength(ch) - size * 0.045
     if shadow:
         m = lay.getchannel("A").filter(ImageFilter.GaussianBlur(6))
         out = Image.new("RGBA", lay.size, (0, 0, 0, 0))
@@ -77,7 +80,7 @@ def text_img(txt, size, color, shadow=False):
 
 def pin_text(txt, size, color):
     """📍 vẽ tay + chữ."""
-    t = text_img(txt, size, color, shadow=True)
+    t = text_img(txt, size, color)
     r = int(size * 0.42)
     lay = Image.new("RGBA", (t.width + 2 * r + 10, t.height), (0, 0, 0, 0))
     d = ImageDraw.Draw(lay)
@@ -94,15 +97,7 @@ def card(name, w):
     im = Image.open(INSPO / name).convert("L").convert("RGB")
     h = int(im.height * w / im.width)
     im = im.resize((w, h), Image.LANCZOS)
-    b = 6
-    c = Image.new("RGBA", (w + 2 * b, h + 2 * b), (255, 255, 255, 255))
-    c.paste(im, (b, b))
-    sh = Image.new("RGBA", (c.width + 40, c.height + 40), (0, 0, 0, 0))
-    m = Image.new("L", sh.size, 0)
-    ImageDraw.Draw(m).rectangle((20, 24, 20 + c.width, 24 + c.height), fill=120)
-    sh.paste((0, 0, 0, 255), (0, 0), m.filter(ImageFilter.GaussianBlur(10)))
-    sh.alpha_composite(c, (20, 20))
-    return sh
+    return im.convert("RGBA")
 
 
 def writer():
@@ -117,13 +112,13 @@ def run_inspo():
     put = lambda fr: ff.stdin.write(fr.convert("RGB").tobytes())
     # 1) the inspos: ảnh nền zoom chậm + 4 thẻ inspo hiện dần
     cards = [  # (file, width, x, y, appear_s)
-        ("lean.png", 250, 50, 300, 0.5),
-        ("blazer.png", 230, 780, 240, 0.5),
-        ("twirl.png", 240, 60, 1300, 1.0),
-        ("arms.png", 230, 790, 1230, 1.0),
+        ("lean.png", 260, 80, 470, 0.4),
+        ("blazer.png", 260, 690, 250, 0.6),
+        ("twirl.png", 250, 190, 1300, 0.8),
+        ("arms.png", 250, 680, 1150, 1.2),
     ]
     cards = [(card(f, w), x, y, t) for f, w, x, y, t in cards]
-    lbl = text_img("the inspos", 54, (255, 255, 255, 255), shadow=True)
+    lbl = text_img("the inspos", 52, (255, 255, 255, 255))
     dur = 4.833
     n = int(round(dur * FPS))
     bg = frame_of("7795", 1.0).convert("RGBA")
@@ -133,14 +128,14 @@ def run_inspo():
         for c, x, y, at in cards:
             if t >= at:
                 fr.alpha_composite(c, (x, y))
-        fr.alpha_composite(lbl, ((W - lbl.width) // 2, 880))
+        fr.alpha_composite(lbl, ((W - lbl.width) // 2, 920))
         put(fr)
     # 2) the pics
-    pics = text_img("the pics", 54, (255, 255, 255, 255), shadow=True)
+    pics = text_img("the pics", 52, (255, 255, 255, 255))
     # mốc cắt lấy đúng theo video mẫu (khớp nhạc)
     marks = [4.833, 6.067, 6.867, 7.6, 8.5, 9.2, 10.433, 11.633]
     keys = ["8185", "7902", "7979", "7910", "8202", "7984", "8266"]
-    overs = [pics, None, None, None, None, None, pin_text("KS Studio, Anaheim", 44, (255, 255, 255, 255))]
+    overs = [pics, None, None, None, None, None, pin_text("KS Studio, Anaheim", 42, (255, 255, 255, 255))]
     total = dur
     done = n
     for j, (k, over) in enumerate(zip(keys, overs)):
@@ -151,7 +146,7 @@ def run_inspo():
         for i in range(n):
             fr = base.copy()
             if over is not None:
-                fr.alpha_composite(over, ((W - over.width) // 2, 300))
+                fr.alpha_composite(over, ((W - over.width) // 2, 280))
             put(fr)
         total += d
     ff.stdin.close()
@@ -174,6 +169,90 @@ def glint(size):
     out.alpha_composite(glow)
     out.alpha_composite(lay)
     return out
+
+
+KO = None
+
+
+def lyric_sprites(ko, en, diamond):
+    """Tách từng ký tự thành sprite để hiện lần lượt / bay tung ra."""
+    fko = ImageFont.truetype(str(FONTS / "NotoSansKR.ttf"), 54)
+    fko.set_variation_by_axes([500])
+    fen = ImageFont.truetype(str(FONTS / "PlayfairDisplay-Italic%5Bwght%5D.ttf"), 50)
+    fen.set_variation_by_axes([700])
+    out = []
+    for txt, f, y in ((ko, fko, 905), (en, fen, 985)):
+        w = f.getlength(txt)
+        x = (W - w) / 2
+        for k, ch in enumerate(txt):
+            cw = f.getlength(ch)
+            if ch.strip():
+                im = Image.new("RGBA", (int(cw) + 24, 100), (0, 0, 0, 0))
+                ImageDraw.Draw(im).text((12, 72), ch, font=f, fill=(255, 255, 255, 255), anchor="ls")
+                gl = im.filter(ImageFilter.GaussianBlur(5))
+                spr = Image.new("RGBA", im.size, (0, 0, 0, 0))
+                spr.paste((40, 20, 30, 120), (0, 0), gl.getchannel("A"))
+                spr.alpha_composite(im)
+                out.append((spr, x - 12, y - 72, k / max(1, len(txt) - 1)))
+            x += cw
+        if diamond and f is fko:
+            d = glint(16)
+            out.append((d, x + 6, y - 50, 1.0))
+    return out
+
+
+def draw_lyric(fr, sp, t, dur, scatter):
+    for k, (im, x, y, order) in enumerate(sp):
+        appear = 0.05 + order * 0.55
+        if t < appear:
+            continue
+        a = min(1.0, (t - appear) / 0.12)
+        if not scatter and t > dur:
+            a *= max(0.0, 1 - (t - dur) / 0.15)
+        img_ = im
+        px, py = x, y
+        if scatter and t > dur:  # chữ bay tung theo vòng cung
+            u = t - dur
+            rnd = random.Random(k * 31 + 7)
+            cx, cy = W / 2, 960
+            r0 = math.hypot(x - cx, y - cy) + 20
+            ang0 = math.atan2(y - cy, x - cx)
+            ang = ang0 + u * (1.6 + rnd.random()) * (1 if rnd.random() > 0.5 else -1)
+            r = r0 + u * (420 + 300 * rnd.random())
+            px, py = cx + r * math.cos(ang), cy + r * 0.8 * math.sin(ang)
+            img_ = im.rotate(u * rnd.uniform(-260, 260), expand=True, resample=Image.BILINEAR)
+            a *= max(0.0, 1 - u / 1.1)
+        if a <= 0.02:
+            continue
+        if a < 1:
+            img_ = img_.copy()
+            img_.putalpha(img_.getchannel("A").point(lambda v: int(v * a)))
+        fr.alpha_composite(img_, (int(px), int(py)))
+
+
+FL = None
+
+
+def flare(strength):
+    """Loé sáng xanh-trắng (lens flare) như lúc đổi câu trong mẫu."""
+    global FL
+    if FL is None:
+        yy, xx = np.mgrid[0:H, 0:W]
+        cx, cy = 0.44 * W, 0.47 * H
+        d = np.hypot(xx - cx, (yy - cy) * 1.1)
+        core = np.exp(-(d / 70) ** 2)
+        halo = np.exp(-(d / 330) ** 2)
+        streak = np.exp(-((yy - cy) / 10) ** 2) * np.exp(-((xx - cx) / 420) ** 2)
+        a = np.clip(core * 1.0 + halo * 0.55 + streak * 0.7, 0, 1)
+        rgb = np.zeros((H, W, 4), np.float32)
+        rgb[..., 0] = 170 + 85 * core
+        rgb[..., 1] = 200 + 55 * core
+        rgb[..., 2] = 255
+        rgb[..., 3] = a * 255
+        FL = rgb
+    arr = FL.copy()
+    arr[..., 3] *= strength
+    return Image.fromarray(arr.astype(np.uint8), "RGBA")
 
 
 def warp(im, amp, blur, phase):
@@ -202,23 +281,44 @@ def run_beat():
     ff = writer()
     put = lambda fr: ff.stdin.write(fr.convert("RGB").tobytes())
     random.seed(7)
-    # 1) giữ ảnh cận 6s + lấp lánh
+    # 1) giữ ảnh cận + lời bài hát (tiếng Hàn + dịch tiếng Anh), y như mẫu
     hold = 7.133
-    G = glint(46)
-    spots = [(random.uniform(0.15, 0.85), random.uniform(0.12, 0.7), random.uniform(0, 6.28),
-              random.uniform(0.5, 1.1)) for _ in range(9)]
+    G = glint(30)
+    spots = [(random.uniform(0.15, 0.85), random.uniform(0.15, 0.65), random.uniform(0, 6.28),
+              random.uniform(0.4, 0.9)) for _ in range(7)]
+    LINES = [  # (bắt đầu, kết thúc, tiếng Hàn, tiếng Anh, có kim cương)
+        (0.05, 1.45, "거울아 거울아", "\u201cMirror, mirror!\u201d", True),
+        (1.60, 3.05, "세상에서", "\u201cIn this whole world\u201d", False),
+        (3.25, 5.15, "누가 제1 예쁘지", "\u201cWho\u2019s prettier than me?\u201d", False),
+    ]
+    sprites = [lyric_sprites(ko, en, dia) for _, _, ko, en, dia in LINES]
+    FLASH = [0.0, 1.5, 3.2]
+    base_hold = frame_of("8266", 1.6, 0.42, 0.27)
     n = int(round(hold * FPS))
     for i in range(n):
         t = i / FPS
-        fr = tight("8266", 1.15 + 0.12 * t / hold).convert("RGBA")
-        if i < 4:
-            fr = Image.blend(fr, Image.new("RGBA", (W, H), (255, 255, 255, 255)), 0.6 * (1 - i / 4))
+        fr = zoom(base_hold, 1.0 + 0.08 * t / hold)
+        # nhoè + loé sáng lúc đổi câu
+        fl = max([max(0.0, 1 - abs(t - f0 - 0.12) / 0.22) for f0 in FLASH])
+        if t < 0.3:
+            fr = Image.blend(fr.filter(ImageFilter.GaussianBlur(40 * (1 - t / 0.3))),
+                             Image.new("RGB", (W, H), (255, 255, 255)), 0.75 * (1 - t / 0.3))
+        elif fl > 0:
+            fr = fr.filter(ImageFilter.GaussianBlur(6 * fl))
+        fr = fr.convert("RGBA")
+        if fl > 0:
+            fr.alpha_composite(flare(fl))
         for x, y, ph, sc in spots:
-            a = max(0.0, math.sin(t * 3.2 + ph))
-            if a < 0.05:
+            a_ = max(0.0, math.sin(t * 3.0 + ph))
+            if a_ < 0.1:
                 continue
-            g = G.resize((max(2, int(G.width * sc * a)),) * 2, Image.BILINEAR)
+            g = G.resize((max(2, int(G.width * sc * a_)),) * 2, Image.BILINEAR)
             fr.alpha_composite(g, (int(x * W - g.width / 2), int(y * H - g.height / 2)))
+        for (t0, t1, *_), sp in zip(LINES, sprites):
+            last = sp is sprites[-1]
+            if t < t0 or (t > t1 + 0.15 and not last) or t > 6.4:
+                continue
+            draw_lyric(fr, sp, t - t0, t1 - t0, last)
         put(fr)
     # 2) cắt theo nhịp: mốc lấy đúng theo video mẫu
     marks = [7.133, 7.733, 8.333, 9.033, 9.6, 10.3, 10.9, 11.533, 12.167, 12.767, 13.4, 14.067,
@@ -228,7 +328,7 @@ def run_beat():
             ("8202", 1), ("8202", 1.8), ("8234", 1), ("8234", 1.6), ("7833", 3.0), ("8266", 1)]
     total = hold
     done = n
-    prev = fr.convert("RGB")
+    prev = zoom(base_hold, 1.08)
     for j, (k, z) in enumerate(cuts):
         n = int(round(marks[j + 1] * FPS)) - done
         done += n
