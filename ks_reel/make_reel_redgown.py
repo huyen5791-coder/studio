@@ -6,6 +6,8 @@
 Chạy: python3 make_reel_redgown.py <inspo|beat> <img_dir> <inspo_dir> <font_dir> <out.mp4>
 """
 import math
+
+import numpy as np
 import random
 import subprocess
 import sys
@@ -122,11 +124,12 @@ def run_inspo():
     ]
     cards = [(card(f, w), x, y, t) for f, w, x, y, t in cards]
     lbl = text_img("the inspos", 54, (255, 255, 255, 255), shadow=True)
-    dur = 4.8
-    n = int(dur * FPS)
+    dur = 4.833
+    n = int(round(dur * FPS))
+    bg = frame_of("7795", 1.0).convert("RGBA")
     for i in range(n):
         t = i / FPS
-        fr = frame_of("7795", 1.0 + 0.08 * t / dur).convert("RGBA")
+        fr = bg.copy()
         for c, x, y, at in cards:
             if t >= at:
                 fr.alpha_composite(c, (x, y))
@@ -134,14 +137,19 @@ def run_inspo():
         put(fr)
     # 2) the pics
     pics = text_img("the pics", 54, (255, 255, 255, 255), shadow=True)
-    seq = [("8185", 1.2, pics)] + [(k, 0.75, None) for k in
-                                   ("7833", "7902", "7910", "7979", "7984", "8202", "8234")]
-    seq += [("8266", 1.3, pin_text("KS Studio, Anaheim", 44, (255, 255, 255, 255)))]
+    # mốc cắt lấy đúng theo video mẫu (khớp nhạc)
+    marks = [4.833, 6.067, 6.867, 7.6, 8.5, 9.2, 10.433, 11.633]
+    keys = ["8185", "7902", "7979", "7910", "8202", "7984", "8266"]
+    overs = [pics, None, None, None, None, None, pin_text("KS Studio, Anaheim", 44, (255, 255, 255, 255))]
     total = dur
-    for k, d, over in seq:
-        n = int(round(d * FPS))
+    done = n
+    for j, (k, over) in enumerate(zip(keys, overs)):
+        n = int(round(marks[j + 1] * FPS)) - done
+        done += n
+        d = n / FPS
+        base = frame_of(k, 1.0).convert("RGBA")
         for i in range(n):
-            fr = frame_of(k, 1.0 + 0.03 * i / n).convert("RGBA")
+            fr = base.copy()
             if over is not None:
                 fr.alpha_composite(over, ((W - over.width) // 2, 300))
             put(fr)
@@ -168,19 +176,43 @@ def glint(size):
     return out
 
 
+def warp(im, amp, blur, phase):
+    """Méo sóng + nhoè chuyển động (giống hiệu ứng chuyển cảnh trong mẫu)."""
+    small = im.resize((W // 2, H // 2), Image.BILINEAR)
+    a = np.asarray(small)
+    h, w = a.shape[:2]
+    yy, xx = np.mgrid[0:h, 0:w]
+    dx = (amp * np.sin(yy / 70.0 + phase) + amp * 0.3 * np.sin(yy / 30.0 + phase * 1.7)).astype(np.int32)
+    dy = (amp * 0.4 * np.sin(xx / 80.0 + phase)).astype(np.int32)
+    out = a[np.clip(yy + dy, 0, h - 1), np.clip(xx + dx, 0, w - 1)]
+    o = Image.fromarray(out)
+    if blur:
+        o = o.filter(ImageFilter.BoxBlur(blur))
+    return o.resize((W, H), Image.BILINEAR)
+
+
+def zoom(im, s):
+    if s <= 1.001:
+        return im
+    cw, ch = W / s, H / s
+    return im.resize((W, H), Image.BILINEAR, box=((W - cw) / 2, (H - ch) / 2, (W + cw) / 2, (H + ch) / 2))
+
+
 def run_beat():
     ff = writer()
     put = lambda fr: ff.stdin.write(fr.convert("RGB").tobytes())
     random.seed(7)
     # 1) giữ ảnh cận 6s + lấp lánh
-    hold = 6.0
+    hold = 7.133
     G = glint(46)
     spots = [(random.uniform(0.15, 0.85), random.uniform(0.12, 0.7), random.uniform(0, 6.28),
               random.uniform(0.5, 1.1)) for _ in range(9)]
-    n = int(hold * FPS)
+    n = int(round(hold * FPS))
     for i in range(n):
         t = i / FPS
         fr = tight("8266", 1.15 + 0.12 * t / hold).convert("RGBA")
+        if i < 4:
+            fr = Image.blend(fr, Image.new("RGBA", (W, H), (255, 255, 255, 255)), 0.6 * (1 - i / 4))
         for x, y, ph, sc in spots:
             a = max(0.0, math.sin(t * 3.2 + ph))
             if a < 0.05:
@@ -188,27 +220,30 @@ def run_beat():
             g = G.resize((max(2, int(G.width * sc * a)),) * 2, Image.BILINEAR)
             fr.alpha_composite(g, (int(x * W - g.width / 2), int(y * H - g.height / 2)))
         put(fr)
-    # 2) cắt theo nhịp
-    BEAT = 0.633
+    # 2) cắt theo nhịp: mốc lấy đúng theo video mẫu
+    marks = [7.133, 7.733, 8.333, 9.033, 9.6, 10.3, 10.9, 11.533, 12.167, 12.767, 13.4, 14.067,
+             14.667, 15.3, 15.933, 16.567, 17.167, 17.833, 18.133]
     cuts = [("7795", 1), ("7795", 2.0), ("7833", 1), ("7902", 1), ("7902", 2.4), ("7910", 1),
             ("7979", 1), ("7979", 1.9), ("7984", 1), ("7984", 1.8), ("8185", 1), ("8185", 1.6),
             ("8202", 1), ("8202", 1.8), ("8234", 1), ("8234", 1.6), ("7833", 3.0), ("8266", 1)]
     total = hold
+    done = n
+    prev = fr.convert("RGB")
     for j, (k, z) in enumerate(cuts):
-        n = int(round(BEAT * FPS)) if j < len(cuts) - 1 else int(1.0 * FPS)
+        n = int(round(marks[j + 1] * FPS)) - done
+        done += n
         base = frame_of(k, 1.0) if z == 1 else tight(k, z)
         for i in range(n):
-            # zoom giật: 1.12 -> 1.0 trong 6 frame đầu
-            p = min(1.0, i / 6)
-            s = 1.0 + 0.12 * (1 - p) ** 2
-            if s > 1.001:
-                cw, ch = W / s, H / s
-                fr = base.resize((W, H), Image.BILINEAR, box=((W - cw) / 2, (H - ch) / 2, (W + cw) / 2, (H + ch) / 2))
+            s = 1.0 + 0.14 * max(0.0, 1 - i / 8) ** 2      # zoom-out về 1.0
+            cur = zoom(base, s)
+            if i == 0:      # frame 1: trộn ảnh cũ/mới, méo mạnh + nhoè
+                out = warp(Image.blend(prev, cur, 0.6), 18, 7, j * 1.3)
+            elif i == 1:    # frame 2: ảnh mới, méo nhẹ
+                out = warp(cur, 8, 3, j * 1.3 + 0.8)
             else:
-                fr = base
-            if j % 4 == 0 and i < 2:  # chớp trắng mỗi 4 nhịp
-                fr = Image.blend(fr, Image.new("RGB", (W, H), (255, 255, 255)), 0.7 - 0.3 * i)
-            put(fr)
+                out = cur
+            put(out)
+        prev = zoom(base, 1.0)
         total += n / FPS
     ff.stdin.close()
     ff.wait()
