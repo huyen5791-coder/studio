@@ -6,6 +6,7 @@
 Chạy: python3 make_reel_redgown.py <inspo|beat> <img_dir> <inspo_dir> <font_dir> <out.mp4>
 """
 import math
+import os
 
 import numpy as np
 import random
@@ -121,10 +122,17 @@ def run_inspo():
     lbl = text_img("the inspos", 52, (255, 255, 255, 255))
     dur = 4.833
     n = int(round(dur * FPS))
-    bg = frame_of("7795", 1.0).convert("RGBA")
+    bts = os.environ.get("BTS")  # video hậu trường (đã chuyển HDR->SDR, 1080x1920, 30fps)
+    if bts:
+        raw = subprocess.run(["ffmpeg", "-v", "error", "-i", bts, "-frames:v", str(n), "-f", "rawvideo",
+                              "-pix_fmt", "rgb24", "-"], capture_output=True, check=True).stdout
+        fsz = W * H * 3
+        bgs = [Image.frombytes("RGB", (W, H), raw[k * fsz:(k + 1) * fsz]).convert("RGBA") for k in range(n)]
+    else:
+        bgs = [frame_of("7795", 1.0).convert("RGBA")] * n
     for i in range(n):
         t = i / FPS
-        fr = bg.copy()
+        fr = bgs[i].copy()
         for c, x, y, at in cards:
             if t >= at:
                 fr.alpha_composite(c, (x, y))
